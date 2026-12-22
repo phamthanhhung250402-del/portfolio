@@ -71,6 +71,7 @@ Mỗi dòng trong file JSON là một mục (nhớ dấu phẩy giữa các dòn
 | `embed` | (tuỳ chọn) `false` nếu TikTok chặn phát nhúng video đó (hiện "Video currently unavailable"); web sẽ hiện nút mở thẳng TikTok |
 | `featured` | (tuỳ chọn) `true` = đưa vào slideshow khung điện thoại; không có thì tự lấy 4 video view cao nhất |
 | `thumb` | Ảnh bìa - script ở mục 3 tự điền |
+| `video` | File video tự lưu trên web (vd `assets/videos/ten.mp4`), dùng khi không còn link TikTok |
 
 Video tự xếp theo lượt xem giảm dần. **Số liệu đầu trang (tổng lượt xem, clip cao nhất) tự tính từ file này.**
 
