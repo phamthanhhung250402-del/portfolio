@@ -8,7 +8,7 @@ window.SITE_CONFIG = {
   messenger: "https://m.me/thanhhung250402",
 
   // Số Zalo hiển thị ở mục Liên hệ
-  zalo: "+84 559 641 425",
+  zalo: "0943 194 963",
 
   // Email (để null nếu không muốn hiện)
   email: null,
