@@ -253,7 +253,7 @@
     }
     var badges = "";
     if (opts.badges !== false) {
-      badges = '<span class="badge badge-views" aria-hidden="true">' + ICON_EYE + formatViews(clip.views) + '</span>' +
+      badges = (clip.views ? '<span class="badge badge-views" aria-hidden="true">' + ICON_EYE + formatViews(clip.views) + '</span>' : "") +
         (clip.duration ? '<span class="badge badge-duration" aria-hidden="true">' + formatDuration(clip.duration) + '</span>' : "") +
         '<span class="clip-title">' +
         (opts.metrics || "") +
@@ -267,7 +267,7 @@
   }
 
   function cardLabel(clip) {
-    return "Xem video: " + clip.title + ". " + formatViews(clip.views) + " lượt xem" +
+    return "Xem video: " + clip.title + (clip.views ? ". " + formatViews(clip.views) + " lượt xem" : "") +
       (clip.brand ? ", " + clip.brand : "");
   }
 
@@ -287,7 +287,7 @@
     var grid = $("#clip-grid");
     var filters = $("#filters");
     var countEl = $("#clip-count");
-    var sorted = clips.slice().sort(function (a, b) { return b.views - a.views; });
+    var sorted = clips.slice().sort(function (a, b) { return (b.views || 0) - (a.views || 0); });
 
     if (!sorted.length) {
       grid.classList.remove("is-loading");
@@ -353,7 +353,8 @@
     setCountValue($("#stat-total"), total, true);
     setCountValue($("#stat-top"), top, false);
     var count = $("#stat-count");
-    if (count) count.textContent = clips.length;
+    // Chỉ đếm video có số lượt xem, để khớp với tổng view
+    if (count) count.textContent = clips.filter(function (c) { return c.views; }).length;
   }
 
   /* ---------- Paid Ads ---------- */
@@ -523,17 +524,19 @@
     var clip = clipById[id];
     if (!clip || !dialog) return;
     var vid = tiktokId(clip);
-    if (!vid) { window.open(clip.tiktok || clip.facebook, "_blank", "noopener"); return; }
+    if (!vid && !clip.video) { window.open(clip.tiktok || clip.facebook, "_blank", "noopener"); return; }
     lastFocus = trigger || document.activeElement;
 
     $("#lb-title").textContent = clip.title;
-    var meta = ["<strong>" + formatViews(clip.views) + "</strong> lượt xem"];
+    var meta = clip.views ? ["<strong>" + formatViews(clip.views) + "</strong> lượt xem"] : [];
     if (clip.cpv && !isUnset(clip.cpv)) meta.push("CPV " + escapeHtml(clip.cpv));
     if (clip.cpm && !isUnset(clip.cpm)) meta.push("CPM " + escapeHtml(clip.cpm));
     if (clip.brand) meta.push(escapeHtml(clip.brand));
     if (clip.date) meta.push(formatDate(clip.date));
     $("#lb-meta").innerHTML = meta.join(" · ");
-    $("#lb-tiktok").href = clip.tiktok;
+    var tt = $("#lb-tiktok");
+    tt.hidden = !clip.tiktok;
+    if (clip.tiktok) tt.href = clip.tiktok;
     var fb = $("#lb-facebook");
     if (clip.facebook) { fb.href = clip.facebook; fb.hidden = false; } else { fb.hidden = true; }
 
@@ -542,7 +545,20 @@
     playerReady = false;
 
     // Video bị TikTok chặn nhúng (embed: false): hiện khung mở thẳng TikTok
-    if (clip.embed === false) {
+    if (clip.video) {
+      // Video tự lưu trên web (assets/videos/)
+      currentClip = null;
+      var v = document.createElement("video");
+      v.src = clip.video;
+      if (clip.thumb) v.poster = clip.thumb;
+      v.controls = true;
+      v.autoplay = true;
+      v.playsInline = true;
+      v.setAttribute("playsinline", "");
+      v.setAttribute("aria-label", "Video: " + clip.title);
+      frame.innerHTML = "";
+      frame.appendChild(v);
+    } else if (clip.embed === false) {
       showFallback(clip);
     } else {
       frame.innerHTML = '<span class="lb-loading">Đang tải video…</span>';
