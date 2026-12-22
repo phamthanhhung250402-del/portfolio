@@ -251,11 +251,11 @@
       inner = '<span class="clip-cover" style="' + style + '" aria-hidden="true"></span>' +
         '<span class="cover-cat" aria-hidden="true">' + escapeHtml(clip.brand || "") + '</span>';
     }
-    var badges = "";
+    var badges = "", caption = "";
     if (opts.badges !== false) {
       badges = (clip.views ? '<span class="badge badge-views" aria-hidden="true">' + ICON_EYE + formatViews(clip.views) + '</span>' : "") +
-        (clip.duration ? '<span class="badge badge-duration" aria-hidden="true">' + formatDuration(clip.duration) + '</span>' : "") +
-        '<span class="clip-title">' +
+        (clip.duration ? '<span class="badge badge-duration" aria-hidden="true">' + formatDuration(clip.duration) + '</span>' : "");
+      caption = '<span class="clip-title">' +
         (opts.metrics || "") +
         (opts.showBrand && clip.brand ? '<span class="clip-brand">' + escapeHtml(clip.brand) + '</span>' : "") +
         escapeHtml(clip.title) + '</span>';
@@ -263,7 +263,7 @@
     return '<span class="clip-media">' + inner +
       '<span class="clip-scrim" aria-hidden="true"></span>' +
       '<span class="cover-play" aria-hidden="true">' + ICON_PLAY + '</span>' +
-      badges + '</span>';
+      badges + '</span>' + caption;
   }
 
   function cardLabel(clip) {
@@ -306,7 +306,7 @@
     clips.forEach(function (c) {
       var b = c.brand || "Khác";
       brands[b] = brands[b] || { name: b, views: 0, n: 0 };
-      brands[b].views += c.views;
+      brands[b].views += c.views || 0;
       brands[b].n++;
     });
     var brandList = Object.keys(brands).map(function (k) { return brands[k]; })
@@ -322,8 +322,6 @@
     var chips = $$(".chip", filters);
     chips.forEach(function (chip) {
       var f = chip.getAttribute("data-filter");
-      var n = f === "all" ? clips.length : $$('li[data-brand="' + f + '"]', grid).length;
-      chip.insertAdjacentHTML("beforeend", '<span class="count" aria-hidden="true">' + n + "</span>");
       chip.addEventListener("click", function () {
         chips.forEach(function (c) { c.setAttribute("aria-pressed", String(c === chip)); });
         var shown = 0;
@@ -343,6 +341,50 @@
     });
 
     reveal($$("li", grid));
+  }
+
+  /* ---------- Dải phim chạy ngang ---------- */
+  function initFilm(clips) {
+    var track = $("#film-track");
+    if (!track || !clips.length) return;
+    // Xen kẽ các thương hiệu cho dải hình đa dạng
+    var groups = {};
+    clips.forEach(function (c) { (groups[c.brand] = groups[c.brand] || []).push(c); });
+    var lists = Object.keys(groups).map(function (k) { return groups[k].slice(); }), mixed = [];
+    while (mixed.length < clips.length) lists.forEach(function (l) { if (l.length) mixed.push(l.shift()); });
+    var set = function (copy) {
+      return mixed.map(function (c) {
+        return '<button type="button" class="film-item" data-id="' + escapeHtml(c.id) + '"' +
+          (copy ? ' tabindex="-1" aria-hidden="true"' : ' aria-label="' + escapeHtml(cardLabel(c)) + '"') +
+          '><img src="' + escapeHtml(c.thumb) + '" alt="" width="540" height="960" decoding="async"></button>';
+      }).join("");
+    };
+    track.innerHTML = set(false) + (reduceMotion ? "" : set(true));
+    $$(".film-item", track).forEach(function (b) {
+      b.addEventListener("click", function () { openLightbox(b.getAttribute("data-id"), b); });
+    });
+  }
+
+  /* ---------- Xem lớn thiết kế ---------- */
+  function initDesigns() {
+    var box = $("#design-box"), view = $("#design-box-view");
+    if (!box || typeof box.showModal !== "function") return;
+    $$(".design").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var title = b.getAttribute("data-title");
+        $("#design-box-title").textContent = title;
+        view.innerHTML = b.getAttribute("data-set").split(",").map(function (n, i, all) {
+          return '<img src="assets/designs/' + escapeHtml(n) + '.webp" alt="' + escapeHtml(title + (all.length > 1 ? ", mẫu " + (i + 1) : "")) + '">';
+        }).join("");
+        box.showModal();
+        view.scrollLeft = 0;
+        document.body.classList.add("lb-open");
+      });
+    });
+    $("#design-box-close").addEventListener("click", function () { box.close(); });
+    box.addEventListener("click", function (e) { if (e.target === box || e.target === view) box.close(); });
+    box.addEventListener("close", function () { document.body.classList.remove("lb-open"); view.innerHTML = ""; });
+    reveal($$(".design"));
   }
 
   // Số liệu hero tự tính từ data/clips.json
@@ -673,6 +715,7 @@
     initHeader();
     initCountUp();
     initLightbox();
+    initDesigns();
     reveal($$(".section-head, .ads-stat, .about-photos, .about-text, .skill, .service, .process li, .tl-item, .contact-list li"));
 
     var grid = $("#clip-grid");
@@ -684,6 +727,7 @@
         var clips = visible(all);
         clips.forEach(function (c) { clipById[c.id] = c; });
         initClips(clips);
+        initFilm(clips);
         initHeroStats(clips);
         initShowreel(clips);
       })
