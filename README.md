@@ -27,7 +27,7 @@ Mở `js/config.js`:
 ```js
 facebook: "https://www.facebook.com/thanhhung250402/",
 messenger: "https://m.me/thanhhung250402",   // nút "Nhắn Facebook" mở thẳng Messenger
-zalo: "+84 559 641 425",
+zalo: "0943 194 963",
 email: null,                                  // điền email nếu muốn hiện, vd "ban@gmail.com"
 services: {
   edit:   { price: null, delivery: "1-3 ngày/video" },   // price: "500.000đ/video"
